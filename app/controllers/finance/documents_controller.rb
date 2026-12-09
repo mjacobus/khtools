@@ -15,7 +15,7 @@ module Finance
 
     def index
       months = documents.where.not(competence: nil).distinct.pluck(:competence)
-      @month = requested_month || months.max
+      @month = requested_month || Time.zone.today.strftime('%Y-%m')
       @months = (months | [@month]).compact.sort.reverse
       list_documents
       @paid_bills = paid_bills
