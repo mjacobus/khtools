@@ -174,14 +174,14 @@ RSpec.describe Finance::DocumentsController do
     expect(page.css('#documents tbody tr').size).to eq(1)
   end
 
-  it 'opens on the latest month with documents and offers the others' do
+  it 'opens on the current month, even past the latest one with documents, and offers the others' do
     document(competence: '2026-08')
     document(competence: '2026-10')
 
-    get '/finance/documents'
+    travel_to(Date.new(2026, 12, 8)) { get '/finance/documents' }
 
-    expect(page.at('select#month option[selected]')['value']).to eq('2026-10')
-    expect(page.css('select#month option').pluck('value')).to eq(%w[2026-10 2026-08])
+    expect(page.at('select#month option[selected]')['value']).to eq('2026-12')
+    expect(page.css('select#month option').pluck('value')).to eq(%w[2026-12 2026-10 2026-08])
   end
 
   it 'calls out the files it could not tell the type of, with their name' do
