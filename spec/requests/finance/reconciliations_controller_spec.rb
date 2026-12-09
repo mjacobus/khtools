@@ -98,4 +98,44 @@ RSpec.describe Finance::ReconciliationsController do
     expect(page.at("#statements li[data-id='#{locked.id}']").text.squish)
       .to include('com-senha.pdf', 'não consegui abrir: Incorrect password')
   end
+
+  it "changes the month without saving this month's opening balance in the other one" do
+    current_account.finance_balances.create!(competence: '2026-10', opening_cents: 120_000)
+
+    get '/finance/reconciliation', params: { month: '2026-10' }
+
+    month_form = page.at('input[name=month][type=month]').ancestors('form').first
+    expect(month_form['method']).to eq('get')
+    expect(month_form.at('input[name=opening]')).to be_nil
+    expect(page.at('input[name=opening]').ancestors('form').first.at('input[name=month]')['value'])
+      .to eq('2026-10')
+  end
+
+  it 'says so when the opening balance cannot be read' do
+    post '/finance/reconciliation', params: { month: '2026-10', opening: 'abc' }
+
+    expect(flash[:error]).to include('abc')
+    expect(current_account.finance_balances).to be_empty
+  end
+
+  it 'falls back to last month on a month that does not exist' do
+    post '/finance/reconciliation', params: { month: '2026-13', opening: '10,00' }
+    follow_redirect!
+
+    expect(response).to have_http_status(:ok)
+    expect(page.at('h1').text).not_to include('2026-13')
+    expect(current_account.finance_balances.pluck(:competence)).not_to include('2026-13')
+  end
+
+  it 'names a statement with no line it can read instead of checking against zero' do
+    allow(Finance::Pdf).to receive(:text).and_return('Extrato em outro layout')
+    old = statement_document(drive_filename: 'antigo.pdf')
+
+    get '/finance/reconciliation', params: { month: '2026-10' }
+
+    expect(page.at("#statements li[data-id='#{old.id}']").text.squish)
+      .to include('nenhum lançamento reconhecido')
+    expect(page.at('#statement-lines')).to be_nil
+    expect(page.at('#balances')).to be_nil
+  end
 end

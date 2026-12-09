@@ -19,8 +19,8 @@ RSpec.describe Finance::Reconciliation do
 
   def reconciliation
     text = Rails.root.join('spec/fixtures/finance/statement.txt').read
-    described_class.new(account:, month: '2026-10', lines: Finance::Statement.parse(text),
-                        holder: Finance::Statement.holder(text), opening_cents: 120_000)
+    described_class.new(account:, month: '2026-10', lines: Finance::Statement.new.parse(text),
+                        holder: Finance::Statement.new.holder(text), opening_cents: 120_000)
   end
 
   def document(kind, date, cents, competence: date.strftime('%Y-%m'))

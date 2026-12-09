@@ -114,7 +114,7 @@ module Finance
         document.kind == kind && document.amount_cents == cents && @used.exclude?(document) &&
           document.document_date && yield(document.document_date)
       end
-      @used << found if found
+      @used << found # a nil in it matches no document
       found
     end
 
