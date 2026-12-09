@@ -184,6 +184,12 @@ RSpec.describe Finance::DocumentsController do
     expect(page.css('select#month option').pluck('value')).to eq(%w[2026-12 2026-10 2026-08])
   end
 
+  it 'says nothing was archived yet when listing all with no documents' do
+    get '/finance/documents', params: { view: 'all' }
+
+    expect(page.text).to include('Nenhum documento arquivado ainda.')
+  end
+
   it 'calls out the files it could not tell the type of, with their name' do
     document(kind: 'unknown', flags: 'backfill', original_filename: 'Anotações.docx')
 

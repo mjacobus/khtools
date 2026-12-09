@@ -112,181 +112,179 @@
 <% kind_label = ->(kind) { kind == 'unknown' ? 'Não identificado' : Finance::Naming::LABELS.fetch(kind) } %>
 <% filtered = params[:kind].present? || params[:q].present? %>
 
-<% if @months.empty? %>
-  <p class="text-muted">Nenhum documento arquivado ainda.</p>
-<% else %>
-  <%= form_with url: finance_documents_path, method: :get, id: 'filters', class: 'd-flex flex-wrap align-items-center gap-2 mb-2' do %>
-    <% if all %>
-      <%= hidden_field_tag :view, 'all', id: nil %>
-    <% else %>
-      <%= hidden_field_tag :month, @month, id: nil %>
-    <% end %>
-    <%= select_tag :kind, options_for_select([['Todos os tipos', '']] + @kinds.map { |kind| [kind_label.call(kind), kind] }, params[:kind]),
-                   class: 'form-select w-auto', aria: { label: 'Tipo' }, data: { searchable: false },
-                   onchange: 'this.form.requestSubmit()' %>
-    <%= search_field_tag :q, params[:q], class: 'form-control w-auto flex-grow-1', style: 'max-width: 20rem',
-                         placeholder: 'Buscar no nome', aria: { label: 'Buscar no nome' } %>
-    <% if filtered %>
-      <%= link_to 'Limpar filtros', all ? finance_documents_path(view: 'all') : finance_documents_path(month: @month),
-                  class: 'btn btn-link' %>
-    <% end %>
-  <% end %>
-
-  <% if @listed.empty? %>
-    <p class="text-muted">
-      <% if filtered %>
-        Nenhum documento com esses filtros.
-      <% else %>
-        Nada arquivado em <%= month_label.call(@month).downcase %>.
-      <% end %>
-    </p>
+<%= form_with url: finance_documents_path, method: :get, id: 'filters', class: 'd-flex flex-wrap align-items-center gap-2 mb-2' do %>
+  <% if all %>
+    <%= hidden_field_tag :view, 'all', id: nil %>
   <% else %>
-    <% total = @listed.filter_map(&:amount_cents).sum %>
-    <% s24s = @listed.select { |document| document.kind == 's24' } %>
-    <% s24_total = s24s.filter_map(&:amount_cents).sum %>
-    <% kind_total = total.positive? && params[:kind].present? && params[:kind] != 's24' %>
-    <table id="documents" class="table align-middle">
-      <thead>
-        <tr>
-          <th scope="col" class="d-none d-md-table-cell">Data</th>
-          <% if all %><th scope="col" class="d-none d-md-table-cell">Mês</th><% end %>
-          <th scope="col" class="ps-0 ps-md-2">Tipo</th>
-          <th scope="col" class="text-end">Valor</th>
-          <th scope="col" class="pe-0"><span class="visually-hidden">Ações</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        <% @documents.each do |document| %>
-          <% kind = document.kind %>
-          <tr data-kind="<%= kind %>" class="<%= 'table-warning' if kind == 'unknown' %>">
-            <td class="text-secondary small text-nowrap d-none d-md-table-cell">
-              <%= document.document_date&.strftime('%d/%m/%Y') %>
-            </td>
-            <% if all %>
-              <td class="month text-secondary small text-nowrap d-none d-md-table-cell"><%= document.competence %></td>
+    <%= hidden_field_tag :month, @month, id: nil %>
+  <% end %>
+  <%= select_tag :kind, options_for_select([['Todos os tipos', '']] + @kinds.map { |kind| [kind_label.call(kind), kind] }, params[:kind]),
+                 class: 'form-select w-auto', aria: { label: 'Tipo' }, data: { searchable: false },
+                 onchange: 'this.form.requestSubmit()' %>
+  <%= search_field_tag :q, params[:q], class: 'form-control w-auto flex-grow-1', style: 'max-width: 20rem',
+                       placeholder: 'Buscar no nome', aria: { label: 'Buscar no nome' } %>
+  <% if filtered %>
+    <%= link_to 'Limpar filtros', all ? finance_documents_path(view: 'all') : finance_documents_path(month: @month),
+                class: 'btn btn-link' %>
+  <% end %>
+<% end %>
+
+<% if @listed.empty? %>
+  <p class="text-muted">
+    <% if filtered %>
+      Nenhum documento com esses filtros.
+    <% elsif all %>
+      Nenhum documento arquivado ainda.
+    <% else %>
+      Nada arquivado em <%= month_label.call(@month).downcase %>.
+    <% end %>
+  </p>
+<% else %>
+  <% total = @listed.filter_map(&:amount_cents).sum %>
+  <% s24s = @listed.select { |document| document.kind == 's24' } %>
+  <% s24_total = s24s.filter_map(&:amount_cents).sum %>
+  <% kind_total = total.positive? && params[:kind].present? && params[:kind] != 's24' %>
+  <table id="documents" class="table align-middle">
+    <thead>
+      <tr>
+        <th scope="col" class="d-none d-md-table-cell">Data</th>
+        <% if all %><th scope="col" class="d-none d-md-table-cell">Mês</th><% end %>
+        <th scope="col" class="ps-0 ps-md-2">Tipo</th>
+        <th scope="col" class="text-end">Valor</th>
+        <th scope="col" class="pe-0"><span class="visually-hidden">Ações</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @documents.each do |document| %>
+        <% kind = document.kind %>
+        <tr data-kind="<%= kind %>" class="<%= 'table-warning' if kind == 'unknown' %>">
+          <td class="text-secondary small text-nowrap d-none d-md-table-cell">
+            <%= document.document_date&.strftime('%d/%m/%Y') %>
+          </td>
+          <% if all %>
+            <td class="month text-secondary small text-nowrap d-none d-md-table-cell"><%= document.competence %></td>
+          <% end %>
+          <td class="kind text-break ps-0 ps-md-2">
+            <% icon = { '.pdf' => 'bi-file-earmark-pdf text-danger', '.jpg' => 'bi-file-earmark-image text-primary',
+                        '.jpeg' => 'bi-file-earmark-image text-primary', '.png' => 'bi-file-earmark-image text-primary' } %>
+            <% if kind == 'unknown' %>
+              <i class="bi bi-exclamation-triangle text-warning"></i>
+            <% else %>
+              <i class="bi <%= icon.fetch(File.extname(document.drive_name.to_s).downcase, 'bi-file-earmark text-secondary') %>"></i>
             <% end %>
-            <td class="kind text-break ps-0 ps-md-2">
-              <% icon = { '.pdf' => 'bi-file-earmark-pdf text-danger', '.jpg' => 'bi-file-earmark-image text-primary',
-                          '.jpeg' => 'bi-file-earmark-image text-primary', '.png' => 'bi-file-earmark-image text-primary' } %>
-              <% if kind == 'unknown' %>
-                <i class="bi bi-exclamation-triangle text-warning"></i>
-              <% else %>
-                <i class="bi <%= icon.fetch(File.extname(document.drive_name.to_s).downcase, 'bi-file-earmark text-secondary') %>"></i>
+            <%# Hovering the type shows the file name and the history (sent, confirmed, corrections). %>
+            <% tooltip = [document.drive_name, *finance_document_history(document)].compact.join("\n") %>
+            <% if document.drive_url %>
+              <%= link_to document.drive_url, target: '_blank', rel: 'noopener', title: tooltip do %>
+                <span class="kind-label"><%= kind_label.call(kind) %></span>
               <% end %>
-              <%# Hovering the type shows the file name and the history (sent, confirmed, corrections). %>
-              <% tooltip = [document.drive_name, *finance_document_history(document)].compact.join("\n") %>
-              <% if document.drive_url %>
-                <%= link_to document.drive_url, target: '_blank', rel: 'noopener', title: tooltip do %>
-                  <span class="kind-label"><%= kind_label.call(kind) %></span>
-                <% end %>
-              <% elsif document.telegram_file_id %>
-                <%= link_to file_finance_document_path(document), target: '_blank', rel: 'noopener', title: tooltip do %>
-                  <span class="kind-label"><%= kind_label.call(kind) %></span>
-                <% end %>
-                <span class="badge bg-secondary"><%= t("app.finance_document_states.#{document.state}") %></span>
-              <% else %>
-                <span class="kind-label" title="<%= tooltip %>"><%= kind_label.call(kind) %></span>
-                <span class="badge bg-secondary"><%= t("app.finance_document_states.#{document.state}") %></span>
+            <% elsif document.telegram_file_id %>
+              <%= link_to file_finance_document_path(document), target: '_blank', rel: 'noopener', title: tooltip do %>
+                <span class="kind-label"><%= kind_label.call(kind) %></span>
               <% end %>
-              <%# Only what is still pending; nothing once the cash arrived and the Pix is done. %>
-              <% if document.cash_owed? %>
-                <span class="pending-sign" role="img" title="Dinheiro com <%= document.cash_holder_name %>"
-                      aria-label="Dinheiro com <%= document.cash_holder_name %>">💵</span>
+              <span class="badge bg-secondary"><%= t("app.finance_document_states.#{document.state}") %></span>
+            <% else %>
+              <span class="kind-label" title="<%= tooltip %>"><%= kind_label.call(kind) %></span>
+              <span class="badge bg-secondary"><%= t("app.finance_document_states.#{document.state}") %></span>
+            <% end %>
+            <%# Only what is still pending; nothing once the cash arrived and the Pix is done. %>
+            <% if document.cash_owed? %>
+              <span class="pending-sign" role="img" title="Dinheiro com <%= document.cash_holder_name %>"
+                    aria-label="Dinheiro com <%= document.cash_holder_name %>">💵</span>
+            <% end %>
+            <% if document.cash_holder_name && !document.cash_pix_at %>
+              <span class="pending-sign" role="img" title="Pix pendente" aria-label="Pix pendente">💸</span>
+            <% end %>
+            <% details = document.description.presence || (Finance::Naming.short(document.drive_name) if kind == 'unknown') %>
+            <% if details %>
+              <small class="details text-secondary"><%= details %></small>
+            <% end %>
+            <% phone_line = [document.document_date&.strftime(all ? '%d/%m/%Y' : '%d/%m'),
+                             (all && document.competence) ? "mês #{document.competence}" : nil].compact %>
+            <% if phone_line.any? %>
+              <small class="d-block d-md-none text-muted"><%= phone_line.join(' · ') %></small>
+            <% end %>
+            <% if kind == 'bill' %>
+              <%= render 'payment_badge', bill: document %>
+            <% elsif (paid = @paid_bills[document.bill_id]) %>
+              <small class="text-secondary">· pagou <%= link_to [kind_label.call(paid.kind), paid.description].compact.join(' '), payment_finance_document_path(paid), title: paid.drive_name %></small>
+            <% end %>
+          </td>
+          <td class="text-end">
+            <span class="text-nowrap"><%= document.amount_cents && Finance::Money.format(cents: document.amount_cents) %></span>
+            <% if kind == 's24' && (document.worldwide_cents || document.congregation_cents) %>
+              <small class="s24-split d-block text-muted">
+                <span class="text-nowrap">obra <%= Finance::Money.format(cents: document.worldwide_cents.to_i) %></span>
+                <span class="text-nowrap">· local <%= Finance::Money.format(cents: document.congregation_cents.to_i) %></span>
+              </small>
+            <% end %>
+          </td>
+          <td class="pe-0">
+            <div class="d-flex flex-wrap justify-content-end gap-1">
+              <% if document.cash_holder_name && !document.cash_received_at && cash_receiver? %>
+                <%= button_to cash_received_finance_document_path(document), class: 'btn btn-sm btn-outline-success text-nowrap',
+                                                                             title: 'Recebi o dinheiro' do %>
+                  <i class="bi bi-cash"></i> Recebi
+                <% end %>
               <% end %>
               <% if document.cash_holder_name && !document.cash_pix_at %>
-                <span class="pending-sign" role="img" title="Pix pendente" aria-label="Pix pendente">💸</span>
-              <% end %>
-              <% details = document.description.presence || (Finance::Naming.short(document.drive_name) if kind == 'unknown') %>
-              <% if details %>
-                <small class="details text-secondary"><%= details %></small>
-              <% end %>
-              <% phone_line = [document.document_date&.strftime(all ? '%d/%m/%Y' : '%d/%m'),
-                               (all && document.competence) ? "mês #{document.competence}" : nil].compact %>
-              <% if phone_line.any? %>
-                <small class="d-block d-md-none text-muted"><%= phone_line.join(' · ') %></small>
-              <% end %>
-              <% if kind == 'bill' %>
-                <%= render 'payment_badge', bill: document %>
-              <% elsif (paid = @paid_bills[document.bill_id]) %>
-                <small class="text-secondary">· pagou <%= link_to [kind_label.call(paid.kind), paid.description].compact.join(' '), payment_finance_document_path(paid), title: paid.drive_name %></small>
-              <% end %>
-            </td>
-            <td class="text-end">
-              <span class="text-nowrap"><%= document.amount_cents && Finance::Money.format(cents: document.amount_cents) %></span>
-              <% if kind == 's24' && (document.worldwide_cents || document.congregation_cents) %>
-                <small class="s24-split d-block text-muted">
-                  <span class="text-nowrap">obra <%= Finance::Money.format(cents: document.worldwide_cents.to_i) %></span>
-                  <span class="text-nowrap">· local <%= Finance::Money.format(cents: document.congregation_cents.to_i) %></span>
-                </small>
-              <% end %>
-            </td>
-            <td class="pe-0">
-              <div class="d-flex flex-wrap justify-content-end gap-1">
-                <% if document.cash_holder_name && !document.cash_received_at && cash_receiver? %>
-                  <%= button_to cash_received_finance_document_path(document), class: 'btn btn-sm btn-outline-success text-nowrap',
-                                                                               title: 'Recebi o dinheiro' do %>
-                    <i class="bi bi-cash"></i> Recebi
-                  <% end %>
+                <%= button_to cash_pix_finance_document_path(document), class: 'btn btn-sm btn-outline-success text-nowrap',
+                                                                        title: 'Fiz o Pix' do %>
+                  <i class="bi bi-send"></i> Fiz o Pix
                 <% end %>
-                <% if document.cash_holder_name && !document.cash_pix_at %>
-                  <%= button_to cash_pix_finance_document_path(document), class: 'btn btn-sm btn-outline-success text-nowrap',
-                                                                          title: 'Fiz o Pix' do %>
-                    <i class="bi bi-send"></i> Fiz o Pix
-                  <% end %>
+              <% end %>
+              <% if kind == 'bill' && document.drive_file_id %>
+                <%= link_to payment_finance_document_path(document), class: 'btn btn-sm btn-outline-secondary',
+                                                                     title: 'Pagamento', aria: { label: 'Pagamento' } do %>
+                  <i class="bi bi-cash-coin"></i>
                 <% end %>
-                <% if kind == 'bill' && document.drive_file_id %>
-                  <%= link_to payment_finance_document_path(document), class: 'btn btn-sm btn-outline-secondary',
-                                                                       title: 'Pagamento', aria: { label: 'Pagamento' } do %>
-                    <i class="bi bi-cash-coin"></i>
-                  <% end %>
+              <% end %>
+              <% if document.state == 'suggested' %>
+                <%= button_to confirm_finance_document_path(document), class: 'btn btn-sm btn-outline-success',
+                                                                       title: 'Confirmar', aria: { label: 'Confirmar' } do %>
+                  <i class="bi bi-check-lg"></i>
                 <% end %>
-                <% if document.state == 'suggested' %>
-                  <%= button_to confirm_finance_document_path(document), class: 'btn btn-sm btn-outline-success',
-                                                                         title: 'Confirmar', aria: { label: 'Confirmar' } do %>
-                    <i class="bi bi-check-lg"></i>
-                  <% end %>
-                  <%= button_to discard_finance_document_path(document), class: 'btn btn-sm btn-outline-secondary',
-                                                                         title: 'Não é das contas', aria: { label: 'Descartar' },
-                                                                         form: { data: { turbo_confirm: 'Descartar? Não vai para o Drive.' } } do %>
-                    <i class="bi bi-trash"></i>
-                  <% end %>
+                <%= button_to discard_finance_document_path(document), class: 'btn btn-sm btn-outline-secondary',
+                                                                       title: 'Não é das contas', aria: { label: 'Descartar' },
+                                                                       form: { data: { turbo_confirm: 'Descartar? Não vai para o Drive.' } } do %>
+                  <i class="bi bi-trash"></i>
                 <% end %>
-                <% if document.drive_file_id %>
-                  <%= link_to edit_finance_document_path(document), class: 'btn btn-sm btn-outline-secondary',
-                                                                    title: 'Editar', aria: { label: 'Editar' } do %>
-                    <i class="bi bi-pencil"></i>
-                  <% end %>
+              <% end %>
+              <% if document.drive_file_id %>
+                <%= link_to edit_finance_document_path(document), class: 'btn btn-sm btn-outline-secondary',
+                                                                  title: 'Editar', aria: { label: 'Editar' } do %>
+                  <i class="bi bi-pencil"></i>
                 <% end %>
-              </div>
+              <% end %>
+            </div>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+    <% if s24_total.positive? || kind_total %>
+      <tfoot class="text-end text-secondary small">
+        <% if s24_total.positive? %>
+          <tr>
+            <td colspan="<%= all ? 6 : 5 %>">
+              Donativos (<%= s24s.size %> S-24) ·
+              Obra <%= Finance::Money.format(cents: s24s.sum { |d| d.worldwide_cents.to_i }) %> ·
+              Local <%= Finance::Money.format(cents: s24s.sum { |d| d.congregation_cents.to_i }) %> ·
+              Total <%= Finance::Money.format(cents: s24_total) %>
             </td>
           </tr>
         <% end %>
-      </tbody>
-      <% if s24_total.positive? || kind_total %>
-        <tfoot class="text-end text-secondary small">
-          <% if s24_total.positive? %>
-            <tr>
-              <td colspan="<%= all ? 6 : 5 %>">
-                Donativos (<%= s24s.size %> S-24) ·
-                Obra <%= Finance::Money.format(cents: s24s.sum { |d| d.worldwide_cents.to_i }) %> ·
-                Local <%= Finance::Money.format(cents: s24s.sum { |d| d.congregation_cents.to_i }) %> ·
-                Total <%= Finance::Money.format(cents: s24_total) %>
-              </td>
-            </tr>
-          <% end %>
-          <% if kind_total %>
-            <tr>
-              <td colspan="<%= all ? 6 : 5 %>">
-                <%= pluralize(@listed.size, 'documento', plural: 'documentos') %> ·
-                Total <%= Finance::Money.format(cents: total) %>
-              </td>
-            </tr>
-          <% end %>
-        </tfoot>
-      <% end %>
-    </table>
-    <% if all %><%= paginate @documents %><% end %>
-  <% end %>
+        <% if kind_total %>
+          <tr>
+            <td colspan="<%= all ? 6 : 5 %>">
+              <%= pluralize(@listed.size, 'documento', plural: 'documentos') %> ·
+              Total <%= Finance::Money.format(cents: total) %>
+            </td>
+          </tr>
+        <% end %>
+      </tfoot>
+    <% end %>
+  </table>
+  <% if all %><%= paginate @documents %><% end %>
 <% end %>
 <% end %>
 </div>
